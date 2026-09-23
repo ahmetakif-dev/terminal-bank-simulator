@@ -1,6 +1,7 @@
 import os
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 from dotenv import load_dotenv
 from cure import latest_cure
@@ -56,6 +57,15 @@ def save_users_data(users_list):
         print(f"Error saving to .env: {e}")
         return False
 
+def log_transaction(username, transaction_type, amount, new_balance):
+    # --- Log the transaction details to a log file.
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    log_line = f"[{timestamp}] {username:<10} | {transaction_type:<8} | Amount: ${amount:>7.2f} USD | New Balance: ${new_balance:>7.2f} USD\n"
+    
+    with open("history.txt", "a", encoding="utf-8") as log_file:
+        log_file.write(log_line)
+
+
 def register_user():
     # --- New user registration.
     print("\n--- NEW ACCOUNT REGISTRATION ---")
@@ -79,7 +89,7 @@ def register_user():
         return False
 
     # --- Add the new user to the list
-    new_user = {"username": new_username, "pin": new_pin}
+    new_user = {"username": new_username, "pin": new_pin, "balance": 0.0}
     users.append(new_user)
 
     # --- Save the updated user list back to the .env file
@@ -121,8 +131,9 @@ def bank_process(current_user):
         print("2. Deposit Money")
         print("3. Withdraw Money")
         print("4. Currency Calculation")
-        print("5. Logout")
-        choice = input("Select an option (1-5): ").strip()
+        print("5. View Transaction History")
+        print("6. Logout")
+        choice = input("Select an option (1-6): ").strip()
         # --- BALANCE CHECKING
         if choice == "1":
             print("\nChecking balance...")            
@@ -172,6 +183,7 @@ def bank_process(current_user):
                     break
             if save_users_data(all_users):
                 print(f"Deposit successful! New balance: {current_user['balance']:.2f}$")
+                log_transaction(current_user["username"], "DEPOSIT", usd_amount, current_user["balance"])    
 
             else:
                 print("Failed to update user data after deposit.")
@@ -191,6 +203,8 @@ def bank_process(current_user):
                     continue
                 current_user["balance"] = current_balance - withdraw_amount
                 print(f"Withdrawal successful! New balance: {current_user['balance']:.2f}$")
+                log_transaction(current_user["username"], "WITHDRAWAL", withdraw_amount, current_user["balance"])
+
             except ValueError:
                 print("Invalid input. Please enter a valid number.")
                 continue
@@ -223,12 +237,33 @@ def bank_process(current_user):
                 continue
 
         elif choice == "5":
+            print("\n--- TRANSACTION HISTORY ---")
+            # O an giriş yapmış aktif kullanıcının adını alıyoruz
+            current_username = current_user.get("username")
+            
+            try:
+                with open("history.txt", "r", encoding="utf-8") as f:
+                    logs = f.readlines()
+                    
+                # Sadece bu kullanıcıya ait olan satırları ayıklıyoruz
+                user_logs = [line for line in logs if f"{current_username} " in line]
+                if user_logs:
+                    print(f"\nHistory for {current_username}:")
+                    for log in user_logs:
+                        print(log.strip())
+                else:
+                    print("No transaction history found for your account.")
+                    
+            except FileNotFoundError:
+                print("No transaction history recorded yet.")
+
+        elif choice == "6":
             print("\nLogging out...")
             main_menu()
             break
 
         else:
-            print("Invalid choice, please enter one of the options (1-5).")
+            print("Invalid choice, please enter one of the options (1-6).")
 
 def main_menu():
     # --- getting the current user and displaying the main menu for login, registration, or exit.
