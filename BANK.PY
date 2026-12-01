@@ -137,7 +137,7 @@ def bank_process(current_user):
         # --- BALANCE CHECKING
         if choice == "1":
             print("\nChecking balance...")            
-            print(f"Balance: {current_user.get('balance', 0)}$")
+            print(f"Balance: {current_user.get('balance', 0):.2f}$")
 
         # --- DEPOSITING MONEY
         elif choice == "2":
@@ -166,12 +166,16 @@ def bank_process(current_user):
 
                     elif deposit_type == "eur":
                         usd_amount = deposit_amount / next((r['rate'] for r in rates if r['quote'] == 'EUR'), 1)
-                    print(f"Converted Amount: ${usd_amount:.2f}$")
+                    print(f"Converted Amount: {usd_amount:.2f}$")
 
                 except (FileNotFoundError, json.JSONDecodeError) as e:
                     print(f"Error reading currency rates: {e}")
                     continue
 
+            else:
+                print("Invalid deposit type. Please enter TR, USD, or EUR.")
+                continue
+            
             usd_amount = round(usd_amount, 2)
             current_balance = float(current_user.get("balance", 0.0))
             current_user["balance"] = current_balance + usd_amount
@@ -236,16 +240,17 @@ def bank_process(current_user):
                 print(f"Error reading currency rates: {e}")
                 continue
 
+        # --- TRANSACTION HISTORY
         elif choice == "5":
             print("\n--- TRANSACTION HISTORY ---")
-            # O an giriş yapmış aktif kullanıcının adını alıyoruz
+            # --- Displaying the transaction history for the logged-in user
             current_username = current_user.get("username")
             
             try:
                 with open("history.txt", "r", encoding="utf-8") as f:
                     logs = f.readlines()
                     
-                # Sadece bu kullanıcıya ait olan satırları ayıklıyoruz
+                # --- Filter logs for the current user
                 user_logs = [line for line in logs if f"{current_username} " in line]
                 if user_logs:
                     print(f"\nHistory for {current_username}:")
